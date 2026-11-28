@@ -1,0 +1,12 @@
+{
+  "n_exp": 500,
+  "trueV_ratio_lines_median": 0.9999986893695927,
+  "trueV_ratio_lines_q05": 0.9991823814100317,
+  "trueV_ratio_lines_q95": 1.000779712290302,
+  "trueV_ratio_trafo_median": 1.0009492600315553,
+  "trueV_ratio_trafo_q05": 1.0004505189072443,
+  "trueV_ratio_trafo_q95": 1.0051654635168201,
+  "predV_MAE_Imax": 3.156718997540005,
+  "n_exp_with_max_dV_gt10kV": 0,
+  "n_exp_with_max_dDelta_gt5deg": 0
+}
