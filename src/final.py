@@ -126,6 +126,8 @@ def predict(nodes, lines, bundle, zero_invalid=True):
     izvals = np.array([Iz[r, iz_pos[n]] for n, r in zip(lnums, lrows)])
     pl["Izarg, %"] = izvals
     pl["Imax, A"] = izvals * idop[[iz_pos[n] for n in lnums]] / 100.0
+    pl["Izarg, %"] = pl["Izarg, %"].clip(lower=0.0)
+    pl["Imax, A"] = pl["Imax, A"].clip(lower=0.0)
 
     mn = pn["Regime_valid"].to_numpy() == 0
     if zero_invalid:

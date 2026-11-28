@@ -143,3 +143,22 @@ python baseline_solution_final.py --nodes <nodes.csv> --lines <lines.csv> --out-
 `models/weights_final_numpy.joblib`, `tests/test_final_contract.py`,
 `reports/final_flags.json`, `reports/final_test.json`, `reports/final_diag_currents.json`,
 `reports/REPORT_v5.md`, `predictions_final/`.
+
+---
+
+## Ответы на новые тестовые файлы (root nodes.csv / lines.csv)
+
+- Прогнано aseline_solution_final.py, записаны OTVET_NODES.csv (3500 строк)
+  и OTVET_LINES.csv (8000 строк). Колонки корректны, NaN/inf нет, один флаг на опыт.
+- Вход — только признаки (ID, Номер, U_ном, P_н, Q_н, P_г; геометрия линий),
+  без целевых и без I_доп; 100 опытов, узел 999 присутствует.
+- ВНИМАНИЕ: входы вне диапазона train (sumPn 0…7016 против 2980…4177 у валидных train).
+  Модель пометила **28 опытов невалидными** (sumPn 4013…7016) — у них V/Delta/токи = 0,
+  и **72 валидными**.
+- Ток не может быть отрицательным: добавлен клип I_zarg, I_max ≥ 0 (до клипа было
+  582 отрицательных строки; после — 0). Диапазоны после клипа: I_zarg 0…151.6%,
+  I_max 0…1625.9 A.
+- Лёгкие опыты (sumPn < 100) предсказаны валидными, V доходит до 587 кВ — это
+  экстраполяция за обучающий диапазон, трактовать осторожно.
+- На штатном in-distribution test метрики после клипа не изменились
+  (клип затрагивает только отрицательные токи, которых там нет).
