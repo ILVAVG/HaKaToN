@@ -14,8 +14,8 @@ python -m venv .venv
 
 Windows:
 
-```bat
-.venv\Scripts\python -m pip install -r requirements.txt
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 Linux/macOS:
@@ -32,6 +32,7 @@ Linux/macOS:
 
 Для обучения обязательны столбцы узлов `ID_опыта`, `Номер`, `U_ном`, `P_н`, `Q_н`, `P_г`, `V`, `Delta`, `regime_valid`; столбцы линий `ID_опыта`, `Номер`, `N_s`, `N_e`, `type`, `R`, `X`, `B`, `Kt`, `I_max`, `I_доп`, `I_zarg`. Для инференса обязательны входные узловые столбцы `ID_опыта`, `Номер`, `U_ном`, `P_н`, `P_г` и входные столбцы линий `ID_опыта`, `Номер`, `N_s`, `N_e`, `type`, `R`, `X`, `B`, `Kt`. Целевые столбцы для прогноза не нужны.
 
+Для готовых весов ожидается полная сеть: узлы 1–34 и 999, линии 1–80. В каждом опыте строки узлов и линий должны относиться к одному и тому же ID_опыта; набор номеров и характеристики сети должны совпадать с обучением.
 Папки `dataset/`, `predictions/` и `reports/` исключены из Git.
 
 ## Обучение
@@ -40,8 +41,8 @@ Linux/macOS:
 
 Windows:
 
-```bat
-.venv\Scripts\python scripts\final_train.py --nodes dataset\train_nodes.csv --lines dataset\train_lines.csv --out models\weights_retrained_numpy.joblib
+```powershell
+.\.venv\Scripts\python.exe scripts\final_train.py --nodes dataset\train_nodes.csv --lines dataset\train_lines.csv --out models\weights_retrained_numpy.joblib
 ```
 
 Linux/macOS:
@@ -58,8 +59,8 @@ Linux/macOS:
 
 Windows:
 
-```bat
-.venv\Scripts\python baseline_solution.py --nodes dataset\nodes.csv --lines dataset\lines.csv --out-dir predictions
+```powershell
+.\.venv\Scripts\python.exe baseline_solution.py --nodes dataset\nodes.csv --lines dataset\lines.csv --out-dir predictions
 ```
 
 Linux/macOS:
@@ -72,8 +73,8 @@ Linux/macOS:
 
 Windows:
 
-```bat
-.venv\Scripts\python baseline_solution.py --nodes dataset\nodes.csv --lines dataset\lines.csv --out-dir predictions --weights models\weights_retrained_numpy.joblib
+```powershell
+.\.venv\Scripts\python.exe baseline_solution.py --nodes dataset\nodes.csv --lines dataset\lines.csv --out-dir predictions --weights models\weights_retrained_numpy.joblib
 ```
 
 Linux/macOS:

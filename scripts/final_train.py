@@ -3,15 +3,8 @@ from __future__ import annotations
 import argparse, json, sys, time
 from pathlib import Path
 import numpy as np, pandas as pd, joblib
-from sklearn.metrics import f1_score, mean_absolute_error, r2_score
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
-import grid_lib as gl  # noqa: E402
-import grid_mlp  # noqa: E402
-import tab_v3 as tv  # noqa: E402
-import final as fin  # noqa: E402
-import final_compare_flags as fcf  # noqa: E402
 
 
 def export_reg(model, xs, ys, cols):
@@ -27,6 +20,15 @@ def main():
     ap.add_argument("--lines", type=Path, default=ROOT / "dataset" / "train_lines.csv")
     ap.add_argument("--out", type=Path, default=ROOT / "models" / "weights_retrained_numpy.joblib")
     args = ap.parse_args()
+
+    from sklearn.metrics import f1_score, mean_absolute_error
+
+    sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
+    import grid_lib as gl  # noqa: E402
+    import grid_mlp  # noqa: E402
+    import tab_v3 as tv  # noqa: E402
+    import final as fin  # noqa: E402
+    import final_compare_flags as fcf  # noqa: E402
 
     nodes, lines = gl.load_data(args.nodes, args.lines)
     frame = gl.build_frame(nodes, lines)
