@@ -1,17 +1,10 @@
-"""Приоритет 1.5: финальное обучение на train+val и экспорт weights_final_numpy.joblib."""
+"""Train the numpy submission bundle and report metrics on a held-out split."""
 from __future__ import annotations
-import json, sys, time
+import argparse, json, sys, time
 from pathlib import Path
 import numpy as np, pandas as pd, joblib
-from sklearn.metrics import f1_score, mean_absolute_error, r2_score
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
-import grid_lib as gl  # noqa: E402
-import grid_mlp  # noqa: E402
-import tab_v3 as tv  # noqa: E402
-import final as fin  # noqa: E402
-import final_compare_flags as fcf  # noqa: E402
 
 
 def export_reg(model, xs, ys, cols):
@@ -22,7 +15,22 @@ def export_reg(model, xs, ys, cols):
 
 
 def main():
-    nodes, lines = gl.load_data()
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--nodes", type=Path, default=ROOT / "dataset" / "train_nodes.csv")
+    ap.add_argument("--lines", type=Path, default=ROOT / "dataset" / "train_lines.csv")
+    ap.add_argument("--out", type=Path, default=ROOT / "models" / "weights_retrained_numpy.joblib")
+    args = ap.parse_args()
+
+    from sklearn.metrics import f1_score, mean_absolute_error
+
+    sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
+    import grid_lib as gl  # noqa: E402
+    import grid_mlp  # noqa: E402
+    import tab_v3 as tv  # noqa: E402
+    import final as fin  # noqa: E402
+    import final_compare_flags as fcf  # noqa: E402
+
+    nodes, lines = gl.load_data(args.nodes, args.lines)
     frame = gl.build_frame(nodes, lines)
     base = frame["X"]
     phys = tv.build_features(frame, lines, nodes, "phys")
@@ -56,7 +64,8 @@ def main():
               "v_const": b2["v_const_val"], "d_const": b2["d_const_val"],
               "quasi_v": b2.get("quasi_v", {}),
               "idop_nominal": np.asarray(b2["idop_nominal"].reindex(b2["iz_cols"]), float)}
-    out = ROOT / "models" / "weights_final_numpy.joblib"
+    out = args.out if args.out.is_absolute() else ROOT / args.out
+    out.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(bundle, out)
     print("saved", out.name, round(out.stat().st_size / 1e6, 2), "MB; threshold", round(thr, 3),
           "sub_train", len(sub_tr), "sub_val", len(sub_va), flush=True)
@@ -92,7 +101,9 @@ def main():
     j = pd.concat([sumpn.rename("sumPn"), agg.rename("ae")], axis=1).dropna()
     q = pd.qcut(j["sumPn"], 5, labels=False, duplicates="drop")
     res["V_quintiles"] = [float(j.loc[q == k, "ae"].mean()) for k in sorted(pd.unique(q))]
-    (ROOT / "reports" / "final_test.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+    report_path = ROOT / "reports" / "final_test.json"
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
     print("TEST (single):", json.dumps(res, ensure_ascii=False))
 
 

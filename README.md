@@ -1,106 +1,96 @@
-# Прогноз режима электрической сети (хакатон)
+﻿# Сверхпроводники
 
-Модель предсказывает установившийся режим сети 35 узлов / 80 линий:
-флаг `regime_valid`, `V` и `Delta` по узлам, токи `I_max` и `I_zarg` по линиям.
+## Электро-потребление — решение хакатона
 
-Основное решение — sklearn MLP + постобработка (усреднение параллельных линий,
-снап квази-константных узлов), финальный инференс — на plain-numpy,
-чтобы не зависеть от версии sklearn.
+Название команды: **Сверхпроводники**.
 
-## Структура
+## Установка зависимостей
 
-```
-baseline/
-├─ baseline_solution.py      # точка входа для проверки/сабмита
-├─ requirements.txt
-├─ README.md
-├─ src/                      # библиотеки (импортируются скриптами и entrypoint)
-│  ├─ grid_lib.py            # данные, сплиты, метрики, параллельные группы
-│  ├─ grid_mlp.py            # sklearn MLP-пайплайн + numpy-инференс
-│  └─ gnn_model.py           # графовая модель (эксперимент)
-├─ scripts/                  # обучение и эксперименты
-│  ├─ train_v2.py            # финальное обучение (sklearn)
-│  ├─ export_numpy_bundle.py # экспорт в plain-numpy бандл
-│  ├─ exp_stage1.py          # быстрые победы + диагностика
-│  ├─ exp_stage3.py          # GNN (медленно)
-│  ├─ exp_stage4.py          # валидация 3 seed + blocks + extrapolation
-│  └─ physics_check.py       # проверка физ. модели сети
-├─ data/                     # обучающие CSV (100к опытов)
-├─ models/                   # веса
-│  ├─ weights_v2_numpy.joblib  # ОСНОВНОЙ (numpy, версионно-независимый)
-│  └─ weights_v2.joblib        # sklearn-версия (фоллбэк)
-├─ my_test/                  # маленький тест с разметкой
-├─ predictions/              # выдача (pred_nodes.csv, pred_lines.csv)
-├─ reports/                  # отчёт, метрики (REPORT_v2.md, физика, json)
-├─ docs/                     # задание, итоги анализа, конспект статьи
-├─ notebooks/                # EDA-ноутбуки
-└─ archive/                  # устаревшее (v1, старые веса, GNN-чекпоинты)
+Требуется Python 3.10 или новее. Все зависимости, необходимые для обучения и инференса, перечислены в `requirements.txt`. Из корня репозитория создайте окружение и установите их:
+
+```bash
+python -m venv .venv
 ```
 
-## Быстрый старт (из папки HaKaToN)
+Windows:
 
-```bat
-py -3.12 -m pip install -r requirements-inference.txt
-py -3.12 baseline_solution.py --nodes my_test/nodes.csv --lines my_test/lines.csv --out-dir predictions
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Инференс numpy-весов не импортирует sklearn и не требует torch. По умолчанию
-используется `models/weights_v2_numpy.joblib`; при его отсутствии проверяется
-`models/weights_v2.joblib` (требует исходную совместимую версию sklearn).
-Отсутствующие, повреждённые или несовместимые веса — ошибка с кодом 1, а не
-успешная заглушка. Каталог выдачи создаётся после проверки результата. При ошибке
-старые CSV в существующем каталоге остаются: не принимайте их за новый результат.
-`--weights` принимает только доверенный локальный joblib: этот формат допускает
-исполнение кода при загрузке.
+Linux/macOS:
 
-Проверяются уникальность ключей, числа без NaN/inf, совпадение опытов, полнота
-узлов/линий и неизменность геометрии между опытами. Узел 999 может отсутствовать;
-его `P_г` игнорируется как результат балансировки, а не вход. Целевые колонки
-`V/Delta/regime_valid/I_max/I_zarg/I_доп` не нужны и не влияют на прогноз.
-Для предсказанного флага 0 выходы V/Delta/Imax/Izarg обнуляются.
-Модель рассчитана на исходную сеть: неизменность геометрии между опытами не
-доказывает её совпадение с обучающей сетью, поскольку старые веса не содержат
-эталонной топологии. Q_н проверяется, но не используется как признак модели.
-
-## Обучение и эксперименты
-
-Для обучения нужны CSV в `data/` и зависимости из `requirements.txt`.
-В текущем проекте `data/` пуста; `my_test/` — только проверка запуска, не
-независимая оценка качества. Старые sklearn-веса требуют совместимого окружения
-обучения (в отчёте Python 3.10 / sklearn 1.7.2). Torch/PyG нужны только GNN.
-
-```bat
-.venv310\Scripts\python scripts\exp_stage1.py
-.venv310\Scripts\python scripts\physics_check.py
-.venv310\Scripts\python scripts\exp_stage4.py
-.venv310\Scripts\python scripts\train_v2.py --config after
-.venv310\Scripts\python scripts\export_numpy_bundle.py
+```bash
+.venv/bin/python -m pip install -r requirements.txt
 ```
 
-Экспортёр теперь обучает классификатор на train (70%), подбирает порог на val
-(15%) и отдельно оценивает test (15%). Сохраняются именно оценённые веса без
-дообучения на test. Эта оценка относится только к классификатору: регрессоры
-источника уже обучены на всех данных. Ранее заявленные F1=0.9982/порог 0.22
-получены с подбором порога на test и не являются независимой оценкой.
-`exp_stage4.py` сохраняет условную регрессию (`regression_conditional`) и
-реальную выдачу с обнулением (`regression_submitted`) на истинно валидных опытах.
-Отсутствие валидных опытов обозначается `null`, не нулевой ошибкой.
+Если нужен только инференс готовой модели, можно установить облегчённый набор: `requirements-inference.txt`.
 
-## Регрессионные проверки
+## Данные
 
-```bat
-py -3.12 -m pip install -r requirements.txt
-py -3.12 -m unittest discover -s tests -v
-py -3.12 -m compileall -q baseline_solution.py src scripts tests
+Распакуйте CSV-файлы в локальную папку `dataset/` в корне репозитория. Для обучения скрипт ожидает `dataset/train_nodes.csv` и `dataset/train_lines.csv` с размеченными опытами. Для получения прогноза нужны `dataset/nodes.csv` и `dataset/lines.csv`. CSV-файлы должны быть в UTF-8.
+
+Для обучения обязательны столбцы узлов `ID_опыта`, `Номер`, `U_ном`, `P_н`, `Q_н`, `P_г`, `V`, `Delta`, `regime_valid`; столбцы линий `ID_опыта`, `Номер`, `N_s`, `N_e`, `type`, `R`, `X`, `B`, `Kt`, `I_max`, `I_доп`, `I_zarg`. Для инференса обязательны входные узловые столбцы `ID_опыта`, `Номер`, `U_ном`, `P_н`, `P_г` и входные столбцы линий `ID_опыта`, `Номер`, `N_s`, `N_e`, `type`, `R`, `X`, `B`, `Kt`. Целевые столбцы для прогноза не нужны.
+
+Для готовых весов ожидается полная сеть: узлы 1–34 и 999, линии 1–80. В каждом опыте строки узлов и линий должны относиться к одному и тому же ID_опыта; набор номеров и характеристики сети должны совпадать с обучением.
+Папки `dataset/`, `predictions/` и `reports/` исключены из Git.
+
+## Обучение
+
+Из корня репозитория выполните:
+
+Windows:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\final_train.py --nodes dataset\train_nodes.csv --lines dataset\train_lines.csv --out models\weights_retrained_numpy.joblib
 ```
 
-Тесты проверяют реальные numpy-веса и CLI, запрет импорта sklearn при инференсе,
-ошибочные входы/веса, независимость от целевых колонок, обнуление, порядок строк,
-согласованность токов и изоляцию train/val/test при экспорте.
+Linux/macOS:
 
-## Итоги и ограничения
+```bash
+.venv/bin/python scripts/final_train.py --nodes dataset/train_nodes.csv --lines dataset/train_lines.csv --out models/weights_retrained_numpy.joblib
+```
 
-См. `reports/REPORT_v2.md` (честные метрики, провалы, changelog) и
-`reports/physics_check.md`. Кратко: флаг F1≈0.995 на случайном сплите, но есть
-сдвиг распределения по ID (блочный сплит F1≈0.87); физика сети не воспроизведена;
-GNN на CPU недоучена и не используется.
+Скрипт подготавливает признаки, обучает регрессоры и классификатор, сохраняет веса в `models/weights_retrained_numpy.joblib` и метрики отложенной выборки в `reports/final_test.json`. В репозитории также находится готовая модель `models/weights_final_numpy.joblib`, поэтому для прогноза обучение запускать не обязательно.
+
+## Получение прогнозов
+
+По умолчанию используется `models/weights_final_numpy.joblib`.
+
+Windows:
+
+```powershell
+.\.venv\Scripts\python.exe baseline_solution.py --nodes dataset\nodes.csv --lines dataset\lines.csv --out-dir predictions
+```
+
+Linux/macOS:
+
+```bash
+.venv/bin/python baseline_solution.py --nodes dataset/nodes.csv --lines dataset/lines.csv --out-dir predictions
+```
+
+Чтобы получить прогноз с весами, созданными командой обучения, укажите их явно:
+
+Windows:
+
+```powershell
+.\.venv\Scripts\python.exe baseline_solution.py --nodes dataset\nodes.csv --lines dataset\lines.csv --out-dir predictions --weights models\weights_retrained_numpy.joblib
+```
+
+Linux/macOS:
+
+```bash
+.venv/bin/python baseline_solution.py --nodes dataset/nodes.csv --lines dataset/lines.csv --out-dir predictions --weights models/weights_retrained_numpy.joblib
+```
+
+Скрипт создаёт `predictions/` и записывает `pred_nodes.csv` и `pred_lines.csv`.
+
+## Состав проекта
+
+- `scripts/final_train.py` — подготовка признаков, обучение и экспорт numpy-весов.
+- `scripts/final_compare_flags.py`, `src/tab_v3.py`, `src/grid_lib.py` и `src/grid_mlp.py` — компоненты подготовки данных и обучения.
+- `baseline_solution.py` и `src/final.py` — формирование прогнозов.
+- `models/weights_final_numpy.joblib` — готовые веса.
+- `requirements.txt` и `requirements-inference.txt` — полные и облегчённые зависимости.
+
+Дополнительные конфигурационные файлы не нужны. Пароли и токены не используются.
