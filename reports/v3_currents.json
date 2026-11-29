@@ -1,7 +1,0 @@
-{
-  "n_exp": 2000,
-  "MAE_Imax_direct": 1.386872284632723,
-  "MAE_Imax_physics": 1483.0236882721774,
-  "MAE_Izarg_direct": 0.20808877893059033,
-  "MAE_Izarg_physics": 179.798861131844
-}
