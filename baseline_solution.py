@@ -1,6 +1,6 @@
 """Финальный сабмит: чистый numpy/pandas/joblib инференс.
 
-python baseline_solution_final.py --nodes test_nodes.csv --lines test_lines.csv --out-dir predictions_final
+python baseline_solution.py --nodes dataset/nodes.csv --lines dataset/lines.csv --out-dir predictions
 """
 from __future__ import annotations
 
